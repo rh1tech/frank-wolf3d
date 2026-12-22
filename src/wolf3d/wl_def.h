@@ -1,112 +1,69 @@
-#ifndef __WL_DEF_H_
-#define __WL_DEF_H_
-
-#define SDL_MAIN_HANDLED
-
-// Defines which version shall be built and configures supported extra features
-#include "version.h"
+#ifndef WL_DEF_H
+#define WL_DEF_H
 
 #include <assert.h>
+#include <fcntl.h>
 #include <math.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <errno.h>
-#include <stdint.h>
-#include <string.h>
-#include <stdarg.h>
-
-#ifdef PICO_ON_DEVICE
-#include "sdl_compat.h"
-// Redirect free() to safe_free() so PSRAM pointers are handled correctly
-extern void safe_free(void *ptr);
-#define free(p) safe_free(p)
-#else
-#include <fcntl.h>
-#if defined(_arch_dreamcast)
-#	include "dc/dc_main.h"
-#elif !defined(_WIN32)
+#if !defined(_WIN32)
+#	include <stdint.h>
+#	include <string.h>
+#	include <stdarg.h>
 #endif
-#include <SDL.h>
-#endif
+#include <SDL3/SDL.h>
 
 #if !defined O_BINARY
 #	define O_BINARY 0
 #endif
 
-#pragma pack(1)
+#if defined(_MSC_VER)
+# define PACKEDPREFIX __pragma(pack(push,1))
+#else
+# define PACKEDPREFIX
+#endif
 
-#if defined(_arch_dreamcast)
-#define YESBUTTONNAME "A"
-#define NOBUTTONNAME  "B"
-#define DEFAULT_AUDIO_BUFFER_SIZE    1024
-#elif defined(GP2X)
-#define YESBUTTONNAME "Y"
-#define NOBUTTONNAME  "B"
-#define DEFAULT_AUDIO_BUFFER_SIZE    128
+#if defined(__GNUC__)
+# if defined(_WIN32) && !defined(__clang__)
+#  define PACKEDSUFFIX __attribute__((packed,gcc_struct))
+# else
+#  define PACKEDSUFFIX __attribute__((packed))
+# endif
+#elif defined(_MSC_VER)
+# define PACKEDSUFFIX __pragma(pack(pop))
 #else
-#ifdef SPANISH
-#define YESBUTTONNAME "S"
-#else
-#define YESBUTTONNAME "Y"
+# define PACKEDSUFFIX
 #endif
+
+#define PACKED_STRUCT(...) PACKEDPREFIX struct __VA_ARGS__ PACKEDSUFFIX
+
+#define YESBUTTONNAME "Y"
 #define NOBUTTONNAME  "N"
-#define DEFAULT_AUDIO_BUFFER_SIZE    2048
-#endif
 
 #include "foreign.h"
 
-#ifndef SPEAR
-    #include "audiowl6.h"
-    #ifdef UPLOAD
-        #include "gfxv_apo.h"
-    #else
-		#ifdef JAPAN
-			#include "gfxv_jap.h"
-		#else
-			#ifdef GOODTIMES
-	            #include "gfxv_wl6.h"
-		    #else
-			    #include "gfxv_apo.h"
-			#endif
-        #endif
-    #endif
-#else
-    #include "audiosod.h"
-    #include "gfxv_sod.h"
-    #include "f_spear.h"
-#endif
-
-#ifndef __cplusplus
-#ifdef PICO_ON_DEVICE
-#include <stdbool.h>
-#else
-enum
-{
-    false,
-    true,
-};
-typedef int8_t bool;
-#endif
-#endif
+#include "layouts_gen.h"
+#include "datadir.h"
+#include "f_spear.h"
 
 typedef uint8_t byte;
 typedef uint16_t word;
 typedef int32_t fixed;
 typedef uint32_t longword;
 typedef int8_t boolean;
+typedef void * memptr;
 
 typedef struct
 {
     int x,y;
 } Point;
-
 typedef struct
 {
     Point ul,lr;
 } Rect;
 
-void Quit (const char *errorStr, ...);
+void Quit(const char *errorStr, ...);
 
 #include "id_pm.h"
 #include "id_sd.h"
@@ -117,30 +74,14 @@ void Quit (const char *errorStr, ...);
 #include "id_ca.h"
 
 #include "wl_menu.h"
-#include "wl_utils.h"
 
+#define MAPSPOT(x,y,plane) (mapsegs[plane][((y)<<mapshift)+(x)])
 
-/*
-=============================================================================
+#define SIGN(x)         ((x)>0?1:-1)
+#define ABS(x)          ((int)(x)>0?(x):-(x))
+#define LABS(x)         ((int32_t)(x)>0?(x):-(x))
 
-							MACROS
-
-=============================================================================
-*/
-
-#define MAPSPOT(x,y,plane) (mapsegs[(plane)][((y) << MAPSHIFT) + (x)])
-#define VALIDAREA(x)    ((x) >= AREATILE && (x) < (AREATILE + NUMAREAS))
-
-#define SIGN(x)         ((x) > 0 ? 1 : -1)
-#define ABS(x)          ((int)(x) > 0 ? (x) : -(x))
-#define LABS(x)         ((int32_t)(x) > 0 ? (x) : -(x))
-
-#define abs(x)          ABS((x))
-#define MAX(a,b)        (((a) > (b)) ? (a) : (b))
-#define MIN(a,b)        (((a) < (b)) ? (a) : (b))
-
-#define lengthof(x)     (sizeof((x)) / sizeof(*(x)))
-#define endof(x)        ((x) + lengthof((x)))
+#define abs(x) ABS(x)
 
 /*
 =============================================================================
@@ -153,26 +94,10 @@ void Quit (const char *errorStr, ...);
 #define MAXTICS 10
 #define DEMOTICS        4
 
-#define WALLSHIFT       6
-
-#define BIT_WALL        (1 << WALLSHIFT)
-#define BIT_DOOR        (1 << (WALLSHIFT + 1))
-#define BIT_ALLTILES    (1 << (WALLSHIFT + 2))
-
-// the door is the last picture before the sprites
-#define DOORWALL        (PMSpriteStart - 8)
-
 #define MAXACTORS       150         // max number of nazis, etc / map
 #define MAXSTATS        400         // max number of lamps, bonus, etc
 #define MAXDOORS        64          // max number of sliding doors
 #define MAXWALLTILES    64          // max number of wall tiles
-#define MAXVISABLE      250         // max number of visible sprites
-
-#if WALLSHIFT >= 7
-typedef uint16_t tiletype;
-#else
-typedef uint8_t tiletype;
-#endif
 
 //
 // tile constants
@@ -194,19 +119,27 @@ typedef uint8_t tiletype;
 
 #define EXTRAPOINTS     40000
 
+#define PLAYERSPEED     3000
 #define RUNSPEED        6000
 
-#define HEIGHTRATIO     0.50
+#define SCREENSEG       0xa000
 
-#ifndef SPEAR
-    #define LRpack      8       // # of levels to store in endgame
-#else
-    #define LRpack      20
-#endif
+#define SCREENBWIDE     80
+
+#define HEIGHTRATIO     0.50            // also defined in id_mm.c
+
+#define BORDERCOLOR     3
+#define FLASHCOLOR      5
+#define FLASHTICS       4
+
+#define MAXLRPACK   20      // array size for the level ratios of both games
+#define LRpack      (gamelayout->spear ? 20 : 8)    // # of levels to store in endgame
 
 #define PLAYERSIZE      MINDIST         // player radius
 #define MINACTORDIST    0x10000l        // minimum dist from player center
                                         // to any actor center
+
+#define NUMLATCHPICS    100
 
 #undef M_PI
 #define PI              3.141592657
@@ -214,6 +147,7 @@ typedef uint8_t tiletype;
 
 #define GLOBAL1         (1l<<16)
 #define TILEGLOBAL      GLOBAL1
+#define PIXGLOBAL       (GLOBAL1/64)
 #define TILESHIFT       16l
 #define UNSIGNEDSHIFT   8
 
@@ -229,30 +163,34 @@ typedef uint8_t tiletype;
 #define VANG270         (VANG90*3)
 #define VANG360         (VANG90*4)
 
-#define MINDIST         0x5800l
+#define MINDIST         (0x5800l)
 
-#define MAPSHIFT        6
-#define MAPSIZE         (1 << MAPSHIFT)
-#define MAPAREA         (MAPSIZE * MAPSIZE)
+#define mapshift        6
+#define MAPSIZE         (1<<mapshift)
+#define maparea         MAPSIZE*MAPSIZE
 
-#define TEXTURESHIFT    6
+#define mapheight       MAPSIZE
+#define mapwidth        MAPSIZE
 
-#if TEXTURESHIFT == 8
+#ifdef USE_HIRES
 
-#define FIXED2TEXSHIFT  0
+#define TEXTURESHIFT    7
+#define TEXTURESIZE     (1<<TEXTURESHIFT)
+#define TEXTUREFROMFIXEDSHIFT 2
+#define TEXTUREMASK     (TEXTURESIZE*(TEXTURESIZE-1))
 
-#elif TEXTURESHIFT == 7
-
-#define FIXED2TEXSHIFT  2
+#define SPRITESCALEFACTOR 1
 
 #else
 
-#define FIXED2TEXSHIFT  4
+#define TEXTURESHIFT    6
+#define TEXTURESIZE     (1<<TEXTURESHIFT)
+#define TEXTUREFROMFIXEDSHIFT 4
+#define TEXTUREMASK     (TEXTURESIZE*(TEXTURESIZE-1))
+
+#define SPRITESCALEFACTOR 2
 
 #endif
-
-#define TEXTURESIZE     (1 << TEXTURESHIFT)
-#define TEXTUREMASK     (TEXTURESIZE * (TEXTURESIZE - 1))
 
 #define NORTH   0
 #define EAST    1
@@ -262,12 +200,21 @@ typedef uint8_t tiletype;
 
 #define STATUSLINES     40
 
+#define SCREENSIZE      (SCREENBWIDE*208)
+#define PAGE1START      0
+#define PAGE2START      (SCREENSIZE)
+#define PAGE3START      (SCREENSIZE*2u)
+#define FREESTART       (SCREENSIZE*3u)
+
+
+#define PIXRADIUS       512
+
 #define STARTAMMO       8
 
 
 // object flag values
 
-enum objflags
+typedef enum
 {
     FL_SHOOTABLE        = 0x00000001,
     FL_BONUS            = 0x00000002,
@@ -299,334 +246,7 @@ enum objflags
     FL_DIR_MASK         = 0x00000e00,
 #endif
     // next free bit is   0x00001000
-};
-
-
-//
-// sprite constants
-//
-
-enum
-{
-    SPR_DEMO,
-#ifndef APOGEE_1_0
-    SPR_DEATHCAM,
-#endif
-//
-// static sprites
-//
-    SPR_STAT_0,SPR_STAT_1,SPR_STAT_2,SPR_STAT_3,
-    SPR_STAT_4,SPR_STAT_5,SPR_STAT_6,SPR_STAT_7,
-
-    SPR_STAT_8,SPR_STAT_9,SPR_STAT_10,SPR_STAT_11,
-    SPR_STAT_12,SPR_STAT_13,SPR_STAT_14,SPR_STAT_15,
-
-    SPR_STAT_16,SPR_STAT_17,SPR_STAT_18,SPR_STAT_19,
-    SPR_STAT_20,SPR_STAT_21,SPR_STAT_22,SPR_STAT_23,
-
-    SPR_STAT_24,SPR_STAT_25,SPR_STAT_26,SPR_STAT_27,
-    SPR_STAT_28,SPR_STAT_29,SPR_STAT_30,SPR_STAT_31,
-
-    SPR_STAT_32,SPR_STAT_33,SPR_STAT_34,SPR_STAT_35,
-    SPR_STAT_36,SPR_STAT_37,SPR_STAT_38,SPR_STAT_39,
-
-    SPR_STAT_40,SPR_STAT_41,SPR_STAT_42,SPR_STAT_43,
-    SPR_STAT_44,SPR_STAT_45,SPR_STAT_46,SPR_STAT_47,
-
-#ifdef SPEAR
-    SPR_STAT_48,SPR_STAT_49,SPR_STAT_50,SPR_STAT_51,
-#endif
-
-//
-// guard
-//
-    SPR_GRD_S_1,SPR_GRD_S_2,SPR_GRD_S_3,SPR_GRD_S_4,
-    SPR_GRD_S_5,SPR_GRD_S_6,SPR_GRD_S_7,SPR_GRD_S_8,
-
-    SPR_GRD_W1_1,SPR_GRD_W1_2,SPR_GRD_W1_3,SPR_GRD_W1_4,
-    SPR_GRD_W1_5,SPR_GRD_W1_6,SPR_GRD_W1_7,SPR_GRD_W1_8,
-
-    SPR_GRD_W2_1,SPR_GRD_W2_2,SPR_GRD_W2_3,SPR_GRD_W2_4,
-    SPR_GRD_W2_5,SPR_GRD_W2_6,SPR_GRD_W2_7,SPR_GRD_W2_8,
-
-    SPR_GRD_W3_1,SPR_GRD_W3_2,SPR_GRD_W3_3,SPR_GRD_W3_4,
-    SPR_GRD_W3_5,SPR_GRD_W3_6,SPR_GRD_W3_7,SPR_GRD_W3_8,
-
-    SPR_GRD_W4_1,SPR_GRD_W4_2,SPR_GRD_W4_3,SPR_GRD_W4_4,
-    SPR_GRD_W4_5,SPR_GRD_W4_6,SPR_GRD_W4_7,SPR_GRD_W4_8,
-
-    SPR_GRD_PAIN_1,SPR_GRD_DIE_1,SPR_GRD_DIE_2,SPR_GRD_DIE_3,
-    SPR_GRD_PAIN_2,SPR_GRD_DEAD,
-
-    SPR_GRD_SHOOT1,SPR_GRD_SHOOT2,SPR_GRD_SHOOT3,
-
-//
-// dogs
-//
-    SPR_DOG_W1_1,SPR_DOG_W1_2,SPR_DOG_W1_3,SPR_DOG_W1_4,
-    SPR_DOG_W1_5,SPR_DOG_W1_6,SPR_DOG_W1_7,SPR_DOG_W1_8,
-
-    SPR_DOG_W2_1,SPR_DOG_W2_2,SPR_DOG_W2_3,SPR_DOG_W2_4,
-    SPR_DOG_W2_5,SPR_DOG_W2_6,SPR_DOG_W2_7,SPR_DOG_W2_8,
-
-    SPR_DOG_W3_1,SPR_DOG_W3_2,SPR_DOG_W3_3,SPR_DOG_W3_4,
-    SPR_DOG_W3_5,SPR_DOG_W3_6,SPR_DOG_W3_7,SPR_DOG_W3_8,
-
-    SPR_DOG_W4_1,SPR_DOG_W4_2,SPR_DOG_W4_3,SPR_DOG_W4_4,
-    SPR_DOG_W4_5,SPR_DOG_W4_6,SPR_DOG_W4_7,SPR_DOG_W4_8,
-
-    SPR_DOG_DIE_1,SPR_DOG_DIE_2,SPR_DOG_DIE_3,SPR_DOG_DEAD,
-    SPR_DOG_JUMP1,SPR_DOG_JUMP2,SPR_DOG_JUMP3,
-
-
-
-//
-// ss
-//
-    SPR_SS_S_1,SPR_SS_S_2,SPR_SS_S_3,SPR_SS_S_4,
-    SPR_SS_S_5,SPR_SS_S_6,SPR_SS_S_7,SPR_SS_S_8,
-
-    SPR_SS_W1_1,SPR_SS_W1_2,SPR_SS_W1_3,SPR_SS_W1_4,
-    SPR_SS_W1_5,SPR_SS_W1_6,SPR_SS_W1_7,SPR_SS_W1_8,
-
-    SPR_SS_W2_1,SPR_SS_W2_2,SPR_SS_W2_3,SPR_SS_W2_4,
-    SPR_SS_W2_5,SPR_SS_W2_6,SPR_SS_W2_7,SPR_SS_W2_8,
-
-    SPR_SS_W3_1,SPR_SS_W3_2,SPR_SS_W3_3,SPR_SS_W3_4,
-    SPR_SS_W3_5,SPR_SS_W3_6,SPR_SS_W3_7,SPR_SS_W3_8,
-
-    SPR_SS_W4_1,SPR_SS_W4_2,SPR_SS_W4_3,SPR_SS_W4_4,
-    SPR_SS_W4_5,SPR_SS_W4_6,SPR_SS_W4_7,SPR_SS_W4_8,
-
-    SPR_SS_PAIN_1,SPR_SS_DIE_1,SPR_SS_DIE_2,SPR_SS_DIE_3,
-    SPR_SS_PAIN_2,SPR_SS_DEAD,
-
-    SPR_SS_SHOOT1,SPR_SS_SHOOT2,SPR_SS_SHOOT3,
-
-//
-// mutant
-//
-    SPR_MUT_S_1,SPR_MUT_S_2,SPR_MUT_S_3,SPR_MUT_S_4,
-    SPR_MUT_S_5,SPR_MUT_S_6,SPR_MUT_S_7,SPR_MUT_S_8,
-
-    SPR_MUT_W1_1,SPR_MUT_W1_2,SPR_MUT_W1_3,SPR_MUT_W1_4,
-    SPR_MUT_W1_5,SPR_MUT_W1_6,SPR_MUT_W1_7,SPR_MUT_W1_8,
-
-    SPR_MUT_W2_1,SPR_MUT_W2_2,SPR_MUT_W2_3,SPR_MUT_W2_4,
-    SPR_MUT_W2_5,SPR_MUT_W2_6,SPR_MUT_W2_7,SPR_MUT_W2_8,
-
-    SPR_MUT_W3_1,SPR_MUT_W3_2,SPR_MUT_W3_3,SPR_MUT_W3_4,
-    SPR_MUT_W3_5,SPR_MUT_W3_6,SPR_MUT_W3_7,SPR_MUT_W3_8,
-
-    SPR_MUT_W4_1,SPR_MUT_W4_2,SPR_MUT_W4_3,SPR_MUT_W4_4,
-    SPR_MUT_W4_5,SPR_MUT_W4_6,SPR_MUT_W4_7,SPR_MUT_W4_8,
-
-    SPR_MUT_PAIN_1,SPR_MUT_DIE_1,SPR_MUT_DIE_2,SPR_MUT_DIE_3,
-    SPR_MUT_PAIN_2,SPR_MUT_DIE_4,SPR_MUT_DEAD,
-
-    SPR_MUT_SHOOT1,SPR_MUT_SHOOT2,SPR_MUT_SHOOT3,SPR_MUT_SHOOT4,
-
-//
-// officer
-//
-    SPR_OFC_S_1,SPR_OFC_S_2,SPR_OFC_S_3,SPR_OFC_S_4,
-    SPR_OFC_S_5,SPR_OFC_S_6,SPR_OFC_S_7,SPR_OFC_S_8,
-
-    SPR_OFC_W1_1,SPR_OFC_W1_2,SPR_OFC_W1_3,SPR_OFC_W1_4,
-    SPR_OFC_W1_5,SPR_OFC_W1_6,SPR_OFC_W1_7,SPR_OFC_W1_8,
-
-    SPR_OFC_W2_1,SPR_OFC_W2_2,SPR_OFC_W2_3,SPR_OFC_W2_4,
-    SPR_OFC_W2_5,SPR_OFC_W2_6,SPR_OFC_W2_7,SPR_OFC_W2_8,
-
-    SPR_OFC_W3_1,SPR_OFC_W3_2,SPR_OFC_W3_3,SPR_OFC_W3_4,
-    SPR_OFC_W3_5,SPR_OFC_W3_6,SPR_OFC_W3_7,SPR_OFC_W3_8,
-
-    SPR_OFC_W4_1,SPR_OFC_W4_2,SPR_OFC_W4_3,SPR_OFC_W4_4,
-    SPR_OFC_W4_5,SPR_OFC_W4_6,SPR_OFC_W4_7,SPR_OFC_W4_8,
-
-    SPR_OFC_PAIN_1,SPR_OFC_DIE_1,SPR_OFC_DIE_2,SPR_OFC_DIE_3,
-    SPR_OFC_PAIN_2,SPR_OFC_DIE_4,SPR_OFC_DEAD,
-
-    SPR_OFC_SHOOT1,SPR_OFC_SHOOT2,SPR_OFC_SHOOT3,
-
-#ifndef SPEAR
-//
-// ghosts
-//
-    SPR_BLINKY_W1,SPR_BLINKY_W2,SPR_PINKY_W1,SPR_PINKY_W2,
-    SPR_CLYDE_W1,SPR_CLYDE_W2,SPR_INKY_W1,SPR_INKY_W2,
-
-//
-// hans
-//
-    SPR_BOSS_W1,SPR_BOSS_W2,SPR_BOSS_W3,SPR_BOSS_W4,
-    SPR_BOSS_SHOOT1,SPR_BOSS_SHOOT2,SPR_BOSS_SHOOT3,SPR_BOSS_DEAD,
-
-    SPR_BOSS_DIE1,SPR_BOSS_DIE2,SPR_BOSS_DIE3,
-
-//
-// schabbs
-//
-    SPR_SCHABB_W1,SPR_SCHABB_W2,SPR_SCHABB_W3,SPR_SCHABB_W4,
-    SPR_SCHABB_SHOOT1,SPR_SCHABB_SHOOT2,
-
-    SPR_SCHABB_DIE1,SPR_SCHABB_DIE2,SPR_SCHABB_DIE3,SPR_SCHABB_DEAD,
-    SPR_HYPO1,SPR_HYPO2,SPR_HYPO3,SPR_HYPO4,
-
-//
-// fake
-//
-    SPR_FAKE_W1,SPR_FAKE_W2,SPR_FAKE_W3,SPR_FAKE_W4,
-    SPR_FAKE_SHOOT,SPR_FIRE1,SPR_FIRE2,
-
-    SPR_FAKE_DIE1,SPR_FAKE_DIE2,SPR_FAKE_DIE3,SPR_FAKE_DIE4,
-    SPR_FAKE_DIE5,SPR_FAKE_DEAD,
-
-//
-// hitler
-//
-    SPR_MECHA_W1,SPR_MECHA_W2,SPR_MECHA_W3,SPR_MECHA_W4,
-    SPR_MECHA_SHOOT1,SPR_MECHA_SHOOT2,SPR_MECHA_SHOOT3,SPR_MECHA_DEAD,
-
-    SPR_MECHA_DIE1,SPR_MECHA_DIE2,SPR_MECHA_DIE3,
-
-    SPR_HITLER_W1,SPR_HITLER_W2,SPR_HITLER_W3,SPR_HITLER_W4,
-    SPR_HITLER_SHOOT1,SPR_HITLER_SHOOT2,SPR_HITLER_SHOOT3,SPR_HITLER_DEAD,
-
-    SPR_HITLER_DIE1,SPR_HITLER_DIE2,SPR_HITLER_DIE3,SPR_HITLER_DIE4,
-    SPR_HITLER_DIE5,SPR_HITLER_DIE6,SPR_HITLER_DIE7,
-
-//
-// giftmacher
-//
-    SPR_GIFT_W1,SPR_GIFT_W2,SPR_GIFT_W3,SPR_GIFT_W4,
-    SPR_GIFT_SHOOT1,SPR_GIFT_SHOOT2,
-
-    SPR_GIFT_DIE1,SPR_GIFT_DIE2,SPR_GIFT_DIE3,SPR_GIFT_DEAD,
-#endif
-//
-// Rocket, smoke and small explosion
-//
-    SPR_ROCKET_1,SPR_ROCKET_2,SPR_ROCKET_3,SPR_ROCKET_4,
-    SPR_ROCKET_5,SPR_ROCKET_6,SPR_ROCKET_7,SPR_ROCKET_8,
-
-    SPR_SMOKE_1,SPR_SMOKE_2,SPR_SMOKE_3,SPR_SMOKE_4,
-    SPR_BOOM_1,SPR_BOOM_2,SPR_BOOM_3,
-
-//
-// Angel of Death's DeathSparks(tm)
-//
-#ifdef SPEAR
-    SPR_HROCKET_1,SPR_HROCKET_2,SPR_HROCKET_3,SPR_HROCKET_4,
-    SPR_HROCKET_5,SPR_HROCKET_6,SPR_HROCKET_7,SPR_HROCKET_8,
-
-    SPR_HSMOKE_1,SPR_HSMOKE_2,SPR_HSMOKE_3,SPR_HSMOKE_4,
-    SPR_HBOOM_1,SPR_HBOOM_2,SPR_HBOOM_3,
-
-    SPR_SPARK1,SPR_SPARK2,SPR_SPARK3,SPR_SPARK4,
-#endif
-
-#ifndef SPEAR
-//
-// gretel
-//
-    SPR_GRETEL_W1,SPR_GRETEL_W2,SPR_GRETEL_W3,SPR_GRETEL_W4,
-    SPR_GRETEL_SHOOT1,SPR_GRETEL_SHOOT2,SPR_GRETEL_SHOOT3,SPR_GRETEL_DEAD,
-
-    SPR_GRETEL_DIE1,SPR_GRETEL_DIE2,SPR_GRETEL_DIE3,
-
-//
-// fat face
-//
-    SPR_FAT_W1,SPR_FAT_W2,SPR_FAT_W3,SPR_FAT_W4,
-    SPR_FAT_SHOOT1,SPR_FAT_SHOOT2,SPR_FAT_SHOOT3,SPR_FAT_SHOOT4,
-
-    SPR_FAT_DIE1,SPR_FAT_DIE2,SPR_FAT_DIE3,SPR_FAT_DEAD,
-
-//
-// bj
-//
-#ifdef APOGEE_1_0
-    SPR_BJ_W1=360,
-#elif defined(APOGEE_1_1) && defined(UPLOAD)
-    SPR_BJ_W1=406,
-#else
-    SPR_BJ_W1,
-#endif
-    SPR_BJ_W2,SPR_BJ_W3,SPR_BJ_W4,
-    SPR_BJ_JUMP1,SPR_BJ_JUMP2,SPR_BJ_JUMP3,SPR_BJ_JUMP4,
-#else
-//
-// THESE ARE FOR 'SPEAR OF DESTINY'
-//
-
-//
-// Trans Grosse
-//
-    SPR_TRANS_W1,SPR_TRANS_W2,SPR_TRANS_W3,SPR_TRANS_W4,
-    SPR_TRANS_SHOOT1,SPR_TRANS_SHOOT2,SPR_TRANS_SHOOT3,SPR_TRANS_DEAD,
-
-    SPR_TRANS_DIE1,SPR_TRANS_DIE2,SPR_TRANS_DIE3,
-
-//
-// Wilhelm
-//
-    SPR_WILL_W1,SPR_WILL_W2,SPR_WILL_W3,SPR_WILL_W4,
-    SPR_WILL_SHOOT1,SPR_WILL_SHOOT2,SPR_WILL_SHOOT3,SPR_WILL_SHOOT4,
-
-    SPR_WILL_DIE1,SPR_WILL_DIE2,SPR_WILL_DIE3,SPR_WILL_DEAD,
-
-//
-// UberMutant
-//
-    SPR_UBER_W1,SPR_UBER_W2,SPR_UBER_W3,SPR_UBER_W4,
-    SPR_UBER_SHOOT1,SPR_UBER_SHOOT2,SPR_UBER_SHOOT3,SPR_UBER_SHOOT4,
-
-    SPR_UBER_DIE1,SPR_UBER_DIE2,SPR_UBER_DIE3,SPR_UBER_DIE4,
-    SPR_UBER_DEAD,
-
-//
-// Death Knight
-//
-    SPR_DEATH_W1,SPR_DEATH_W2,SPR_DEATH_W3,SPR_DEATH_W4,
-    SPR_DEATH_SHOOT1,SPR_DEATH_SHOOT2,SPR_DEATH_SHOOT3,SPR_DEATH_SHOOT4,
-
-    SPR_DEATH_DIE1,SPR_DEATH_DIE2,SPR_DEATH_DIE3,SPR_DEATH_DIE4,
-    SPR_DEATH_DIE5,SPR_DEATH_DIE6,SPR_DEATH_DEAD,
-
-//
-// Ghost
-//
-    SPR_SPECTRE_W1,SPR_SPECTRE_W2,SPR_SPECTRE_W3,SPR_SPECTRE_W4,
-    SPR_SPECTRE_F1,SPR_SPECTRE_F2,SPR_SPECTRE_F3,SPR_SPECTRE_F4,
-
-//
-// Angel of Death
-//
-    SPR_ANGEL_W1,SPR_ANGEL_W2,SPR_ANGEL_W3,SPR_ANGEL_W4,
-    SPR_ANGEL_SHOOT1,SPR_ANGEL_SHOOT2,SPR_ANGEL_TIRED1,SPR_ANGEL_TIRED2,
-
-    SPR_ANGEL_DIE1,SPR_ANGEL_DIE2,SPR_ANGEL_DIE3,SPR_ANGEL_DIE4,
-    SPR_ANGEL_DIE5,SPR_ANGEL_DIE6,SPR_ANGEL_DIE7,SPR_ANGEL_DEAD,
-
-#endif
-
-//
-// player attack frames
-//
-    SPR_KNIFEREADY,SPR_KNIFEATK1,SPR_KNIFEATK2,SPR_KNIFEATK3,
-    SPR_KNIFEATK4,
-
-    SPR_PISTOLREADY,SPR_PISTOLATK1,SPR_PISTOLATK2,SPR_PISTOLATK3,
-    SPR_PISTOLATK4,
-
-    SPR_MACHINEGUNREADY,SPR_MACHINEGUNATK1,SPR_MACHINEGUNATK2,MACHINEGUNATK3,
-    SPR_MACHINEGUNATK4,
-
-    SPR_CHAINREADY,SPR_CHAINATK1,SPR_CHAINATK2,SPR_CHAINATK3,
-    SPR_CHAINATK4,
-
-};
+} objflag_t;
 
 
 /*
@@ -637,34 +257,30 @@ enum
 =============================================================================
 */
 
-enum controldirs
-{
+typedef enum {
     di_north,
     di_east,
     di_south,
-    di_west,
-};
+    di_west
+} controldir_t;
 
-enum doortypes
-{
+typedef enum {
     dr_normal,
     dr_lock1,
     dr_lock2,
     dr_lock3,
     dr_lock4,
-    dr_elevator,
-};
+    dr_elevator
+} door_t;
 
-enum activetypes
-{
+typedef enum {
     ac_badobject = -1,
     ac_no,
     ac_yes,
-    ac_allways,
-};
+    ac_allways
+} activetype;
 
-enum classtypes
-{
+typedef enum {
     nothing,
     playerobj,
     inertobj,
@@ -694,11 +310,10 @@ enum classtypes
     willobj,
     deathobj,
     hrocketobj,
-    sparkobj,
-};
+    sparkobj
+} classtype;
 
-enum wl_stat_types
-{
+typedef enum {
     none,
     block,
     bo_gibs,
@@ -719,11 +334,10 @@ enum wl_stat_types
     bo_food,
     bo_fullheal,
     bo_25clip,
-    bo_spear,
-};
+    bo_spear
+} wl_stat_t;
 
-enum objdirtypes
-{
+typedef enum {
     east,
     northeast,
     north,
@@ -732,12 +346,12 @@ enum objdirtypes
     southwest,
     south,
     southeast,
-    nodir,
-};
+    nodir
+} dirtype;
 
 
-enum enemytypes
-{
+#define NUMENEMIES  22
+typedef enum {
     en_guard,
     en_officer,
     en_ss,
@@ -759,11 +373,23 @@ enum enemytypes
     en_trans,
     en_uber,
     en_will,
-    en_death,
+    en_death
+} enemy_t;
 
-    NUMENEMIES
-};
+typedef void (* statefunc) (void *);
 
+#include "states.h" // [FG] statetype states[] array
+
+typedef struct statestruct
+{
+    boolean rotate;
+    short   shapenum;           // a shapenum of -1 means get from ob->temp1
+    short   tictime;
+    void    (*think) (void *),(*action) (void *);
+    statenum_t next; // [FG] statetype states[] array
+} statetype;
+
+extern statetype states[numstates]; // [FG] statetype states[] array
 
 //---------------------
 //
@@ -771,13 +397,14 @@ enum enemytypes
 //
 //---------------------
 
-typedef struct statstruct
+typedef PACKED_STRUCT( statstruct
 {
     byte      tilex,tiley;
     short     shapenum;           // if shapenum == -1 the obj has been removed
+    byte      *visspot;
     uint32_t  flags;
     byte      itemnumber;
-} statobj_t;
+}) statobj_t;
 
 
 //---------------------
@@ -786,20 +413,19 @@ typedef struct statstruct
 //
 //---------------------
 
-enum dooractiontypes
+typedef enum
 {
-    dr_open,dr_closed,dr_opening,dr_closing,
-};
+    dr_open,dr_closed,dr_opening,dr_closing
+} doortype;
 
-typedef struct doorstruct
+typedef PACKED_STRUCT( doorstruct
 {
     byte     tilex,tiley;
     boolean  vertical;
     byte     lock;
-    byte     action;
+    doortype action;
     short    ticcount;
-    uint16_t position;            // leading edge of door (0 = closed, 0xffff = fully open)
-} doorobj_t;
+}) doorobj_t;
 
 
 //--------------------
@@ -808,63 +434,35 @@ typedef struct doorstruct
 //
 //--------------------
 
-typedef struct objstruct
+typedef PACKED_STRUCT( objstruct
 {
-    int8_t      active;
+    activetype  active;
     short       ticcount;
-    byte        obclass;
-    struct statestruct *state;
+    classtype   obclass;
+    statetype   *state;
 
     uint32_t    flags;              // FL_SHOOTABLE, etc
 
     int32_t     distance;           // if negative, wait for that door to open
-    byte        dir;
+    dirtype     dir;
 
     fixed       x,y;
-
-    byte        tilex,tiley;
+    word        tilex,tiley;
     byte        areanumber;
 
     short       viewx;
     word        viewheight;
-    fixed       transx;             // in global coord
+    fixed       transx,transy;      // in global coord
 
     short       angle;
     short       hitpoints;
     int32_t     speed;
 
-    short       temp1,temp2;
-    bool        hidden;
-
-    /**
-    //
-    // WARNING: DO NOT ADD ANY MEMBERS AFTER THESE!!!
-    */
+    short       temp1,temp2,hidden;
     struct objstruct *next,*prev;
-} objtype;
+}) objtype;
 
-
-typedef struct statestruct
-{
-    boolean rotate;
-    short   shapenum;           // a shapenum of -1 means get from ob->temp1
-    short   tictime;
-    void    (*think)(objtype *),(*action)(objtype *);
-    struct  statestruct *next;
-} statetype;
-
-
-typedef struct
-{
-    byte       tilex,tiley;
-    int16_t    viewx;
-    int16_t    viewheight;
-    int16_t    shapenum;
-    uint32_t   flags;
-} visobj_t;
-
-
-enum buttontypes
+enum
 {
     bt_nobutton=-1,
     bt_attack=0,
@@ -885,28 +483,27 @@ enum buttontypes
     bt_movebackward,
     bt_turnleft,
     bt_turnright,
-
     NUMBUTTONS
 };
 
 
-enum weapontypes
+#define NUMWEAPONS      4
+typedef enum
 {
+    wp_none = -1,
     wp_knife,
     wp_pistol,
     wp_machinegun,
-    wp_chaingun,
-
-    NUMWEAPONS
-};
+    wp_chaingun
+} weapontype;
 
 
-enum difficultytypes
+enum
 {
     gd_baby,
     gd_easy,
     gd_medium,
-    gd_hard,
+    gd_hard
 };
 
 //---------------
@@ -915,7 +512,7 @@ enum difficultytypes
 //
 //---------------
 
-typedef struct
+typedef PACKED_STRUCT(
 {
     short       difficulty;
     short       mapon;
@@ -924,7 +521,7 @@ typedef struct
     short       health;
     short       ammo;
     short       keys;
-    int16_t     bestweapon,weapon,chosenweapon;
+    weapontype  bestweapon,weapon,chosenweapon;
 
     short       faceframe;
     short       attackframe,attackcount,weaponframe;
@@ -934,10 +531,10 @@ typedef struct
     int32_t     TimeCount;
     int32_t     killx,killy;
     boolean     victoryflag;            // set during victory animations
-} gametype;
+}) gametype;
 
 
-enum playstatetypes
+typedef enum
 {
     ex_stillplaying,
     ex_completed,
@@ -948,9 +545,12 @@ enum playstatetypes
     ex_victorious,
     ex_abort,
     ex_demodone,
-    ex_secretlevel,
-};
+    ex_secretlevel
+} exit_t;
 
+
+extern word *mapsegs[MAPPLANES];
+extern int mapon;
 
 /*
 =============================================================================
@@ -960,31 +560,27 @@ enum playstatetypes
 =============================================================================
 */
 
-extern  char     str[80];
-extern  char     configdir[256];
-extern  char     configname[13];
-
+extern  boolean  loadedgame;
 extern  fixed    focallength;
-extern  unsigned screenofs;
-extern  int      viewscreenx,viewscreeny;
+extern  int      viewscreenx, viewscreeny;
 extern  int      viewwidth;
 extern  int      viewheight;
-extern  short    centerx,centery;
-extern  int      shootdelta;
-
-extern  int      dirangle[9];
-
-extern  boolean  startgame,loadedgame;
-extern  int      mouseadjustment;
-
-//
-// derived constants
-//
+extern  short    centerx;
 extern  int32_t  heightnumerator;
 extern  fixed    scale;
 
+extern  int      dirangle[9];
+
+extern  int      mouseadjustment, mouseadjustment_v;
+extern  int      shootdelta;
+extern  unsigned screenofs;
+
+extern  boolean  startgame;
+extern  char     str[80];
+extern  char     configdir[256];
+
 //
-// command line parameter variables
+// Command line parameter variables
 //
 extern  boolean  param_debugmode;
 extern  boolean  param_nowait;
@@ -995,16 +591,19 @@ extern  int      param_joystickhat;
 extern  int      param_samplerate;
 extern  int      param_audiobuffer;
 extern  int      param_mission;
-extern  boolean  param_goodtimes;
+extern  const char *param_game;
 extern  boolean  param_ignorenumchunks;
+extern  boolean  always_run;
+extern  boolean  crosshair;
 
 
-void            NewGame (int difficulty, int episode);
+void            NewGame (int difficulty,int episode);
 void            CalcProjection (int32_t focal);
 void            NewViewSize (int width);
+void            WriteConfig (void);
 boolean         SetViewSize (unsigned width, unsigned height);
-boolean         LoadTheGame (FILE *file, int x, int y);
-boolean         SaveTheGame (FILE *file, int x, int y);
+boolean         LoadTheGame(FILE *file,int x,int y);
+boolean         SaveTheGame(FILE *file,int x,int y);
 void            ShowViewSize (int width);
 void            ShutdownId (void);
 
@@ -1017,16 +616,10 @@ void            ShutdownId (void);
 =============================================================================
 */
 
-extern  gametype    gamestate;
-extern  byte        bordercol;
-
-extern  char        demoname[13];
-
-#ifdef SPEAR
-extern  int32_t     spearx,speary;
-extern  unsigned    spearangle;
-extern  boolean     spearflag;
-#endif
+extern  gametype        gamestate;
+extern  byte            bordercol;
+extern  SDL_Surface     *latchpics[NUMLATCHPICS];
+extern  char            demoname[13];
 
 void    SetupGameLevel (void);
 void    GameLoop (void);
@@ -1034,19 +627,25 @@ void    DrawPlayBorder (void);
 void    DrawStatusBorder (byte color);
 void    DrawPlayScreen (void);
 void    DrawPlayBorderSides (void);
-void    ShowActStatus (void);
+void    ShowActStatus();
 
 void    PlayDemo (int demonumber);
 void    RecordDemo (void);
+
+
+extern  int32_t            spearx,speary;
+extern  unsigned        spearangle;
+extern  boolean         spearflag;
+
 
 #define ClearMemory SD_StopDigitized
 
 
 // JAB
-#define PlaySoundLocTile(s,tx,ty) PlaySoundLocGlobal(s,(((fixed)(tx) << TILESHIFT) + (TILEGLOBAL/2)),(((fixed)ty << TILESHIFT) + (TILEGLOBAL/2)))
-#define PlaySoundLocActor(s,ob)   PlaySoundLocGlobal(s,(ob)->x,(ob)->y)
-void    PlaySoundLocGlobal (int s, fixed gx, fixed gy);
-void    UpdateSoundLoc (void);
+#define PlaySoundLocTile(s,tx,ty)       PlaySoundLocGlobal(s,(((int32_t)(tx) << TILESHIFT) + (1L << (TILESHIFT - 1))),(((int32_t)ty << TILESHIFT) + (1L << (TILESHIFT - 1))))
+#define PlaySoundLocActor(s,ob)         PlaySoundLocGlobal(s,(ob)->x,(ob)->y)
+void    PlaySoundLocGlobal(word s,fixed gx,fixed gy);
+void UpdateSoundLoc(void);
 
 
 /*
@@ -1057,38 +656,44 @@ void    UpdateSoundLoc (void);
 =============================================================================
 */
 
-#define BASEMOVE    35
-#define RUNMOVE     70
-#define BASETURN    35
-#define RUNTURN     70
+#define BASEMOVE                35
+#define RUNMOVE                 70
+#define BASETURN                35
+#define RUNTURN                 70
 
-#define JOYSCALE    2
+#define JOYSCALE                2
 
-#ifdef SPEAR
-extern  int32_t     funnyticount;           // FOR FUNNY BJ FACE
-#endif
+extern  byte            tilemap[MAPSIZE][MAPSIZE];      // wall values only
+extern  byte            spotvis[MAPSIZE][MAPSIZE];
+extern  objtype         *actorat[MAPSIZE][MAPSIZE];
 
-extern  int8_t      playstate;
+extern  objtype         *player;
 
-extern  int         DebugOk;
+extern  unsigned        tics;
+extern  int             viewsize;
 
-extern  boolean     madenoise;
+extern  int             lastgamemusicoffset;
 
+//
+// current user input
+//
+extern  int         controlx,controly;              // range from -100 to 100
+extern  boolean     buttonstate[NUMBUTTONS];
 extern  objtype     objlist[MAXACTORS];
-extern  objtype     *player,*objfreelist;
+extern  boolean     buttonheld[NUMBUTTONS];
+extern  exit_t      playstate;
+extern  boolean     madenoise;
+extern  statobj_t   statobjlist[MAXSTATS];
+extern  statobj_t   *laststatobj;
+extern  objtype     *newobj,*killerobj;
+extern  doorobj_t   doorobjlist[MAXDOORS];
+extern  doorobj_t   *lastdoorobj;
+extern  int         godmode;
 
-extern  tiletype    tilemap[MAPSIZE][MAPSIZE];      // wall values only
-extern  bool        spotvis[MAPSIZE][MAPSIZE];
-extern  objtype     *actorat[MAPSIZE][MAPSIZE];
-#ifdef REVEALMAP
-extern  bool        mapseen[MAPSIZE][MAPSIZE];
-#endif
-extern  boolean     singlestep,godmode,noclip,ammocheat,mapreveal;
-extern  int         extravbls;
-
-extern  word        mapwidth,mapheight;
-extern  unsigned    tics;
-extern  int         lastgamemusicoffset;
+extern  boolean     demorecord,demoplayback;
+extern  int8_t      *demoptr, *lastdemoptr;
+extern  boolean  demotimed;
+extern  memptr      demobuffer;
 
 //
 // control info
@@ -1099,36 +704,29 @@ extern  int         buttonscan[NUMBUTTONS];
 extern  int         buttonmouse[4];
 extern  int         buttonjoy[32];
 
-extern  boolean     buttonheld[NUMBUTTONS];
-
-extern  int         viewsize;
-
-//
-// current user input
-//
-extern  int         controlx,controly;              // range from -100 to 100
-extern  boolean     buttonstate[NUMBUTTONS];
-
-extern  boolean     demorecord,demoplayback;
-extern  int8_t      *demoptr, *lastdemoptr;
-extern  void        *demobuffer;
-
-
-
 void    InitActorList (void);
-objtype *GetNewActor (void);
+void    GetNewActor (void);
 void    PlayLoop (void);
-void    CenterWindow (word w, word h);
+
+void    CenterWindow(word w,word h);
+
 void    InitRedShifts (void);
 void    FinishPaletteShifts (void);
+
 void    RemoveObj (objtype *gone);
 void    PollControls (void);
-int     StopMusic (void);
-void    StartMusic (void);
-void    ContinueMusic (int offs);
+int     StopMusic(void);
+void    StartMusic(void);
+void    ContinueMusic(int offs);
 void    StartDamageFlash (int damage);
 void    StartBonusFlash (void);
 
+extern  int32_t     funnyticount;           // FOR FUNNY BJ FACE
+
+extern  objtype     *objfreelist;     // *obj,*player,*lastobj,
+
+extern  boolean     noclip,ammocheat;
+extern  int         singlestep, extravbls;
 
 /*
 =============================================================================
@@ -1138,27 +736,15 @@ void    StartBonusFlash (void);
 =============================================================================
 */
 
-
-typedef struct
-{
-    int16_t kill,secret,treasure;
-    int32_t time;
-} LRstruct;
-
-extern LRstruct LevelRatios[LRpack];
-
-void Write (int x, int y, const char *string);
-void NonShareware (void);
-int  GetYorN (int x, int y, int pic);
 void IntroScreen (void);
-void PG13 (void);
-void DrawHighScores (void);
-void CheckHighScore (int32_t score, word other);
+void PG13(void);
+void DrawHighScores(void);
+void CheckHighScore (int32_t score,word other);
 void Victory (void);
 void LevelCompleted (void);
 void ClearSplitVWB (void);
 
-void PreloadGraphics (void);
+void PreloadGraphics(void);
 
 
 /*
@@ -1170,8 +756,6 @@ void PreloadGraphics (void);
 */
 
 int DebugKeys (void);
-void ViewMap (void);
-
 
 /*
 =============================================================================
@@ -1181,65 +765,34 @@ void ViewMap (void);
 =============================================================================
 */
 
-extern  byte    *vbuf;
-
-extern  int32_t lasttimecount;
-extern  int32_t frameon;
-extern  boolean fizzlein,fpscounter;
-
-#if defined(USE_FLOORCEILINGTEX) || defined(USE_CLOUDSKY)
-extern  int16_t *spanstart;
-#endif
-extern  int16_t *wallheight;
-
 //
 // math tables
 //
-extern  short   *pixelangle;
+extern  short pixelangle[320];
 extern  int32_t finetangent[FINEANGLES/4];
-extern  fixed   sintable[ANGLES+ANGLES/4];
-extern  fixed   *costable;
+extern  fixed sintable[];
+extern  fixed *costable;
+extern  int wallheight[320];
+extern  word horizwall[],vertwall[];
+extern  int32_t    lasttimecount;
+extern  int32_t    frameon;
 
-//
-// refresh variables
-//
+extern  unsigned screenloc[3];
+
+extern  boolean fizzlein, fpscounter;
+
 extern  fixed   viewx,viewy;                    // the focal point
 extern  fixed   viewsin,viewcos;
 
-extern  int     postx;
-extern  byte    *postsource;
-
-extern  short   midangle;
-
-extern  word    horizwall[MAXWALLTILES],vertwall[MAXWALLTILES];
-
-
-void    ScalePost (void);
 void    ThreeDRefresh (void);
 void    CalcTics (void);
-
-
-/*
-=============================================================================
-
-                             WL_SCALE DEFINITIONS
-
-=============================================================================
-*/
 
 typedef struct
 {
     word leftpix,rightpix;
     word dataofs[64];
 // table data after dataofs[rightpix-leftpix+1]
-} compshape_t;
-
-
-void ScaleShape (visobj_t *sprite);
-void SimpleScaleShape (int dispx, int shapenum, int dispheight);
-#ifdef USE_DIR3DSPR
-void Transform3DShape (visobj_t *sprite);
-#endif
+} t_compshape;
 
 /*
 =============================================================================
@@ -1253,7 +806,8 @@ void Transform3DShape (visobj_t *sprite);
 #define SPDDOG          1500
 
 
-objtype *SpawnNewObj (unsigned tilex, unsigned tiley, statetype *state);
+void    InitHitRect (objtype *ob, unsigned radius);
+void    SpawnNewObj (unsigned tilex, unsigned tiley, statetype *state);
 void    NewState (objtype *ob, statetype *state);
 
 boolean TryWalk (objtype *ob);
@@ -1277,25 +831,26 @@ boolean CheckSight (objtype *ob);
 =============================================================================
 */
 
-//
-// player state info
-//
-extern  int32_t  thrustspeed;
-extern  word     plux,pluy;         // player coordinates scaled to unsigned
-extern  objtype  *LastAttacker;
-
 extern  short    anglefrac;
-extern  int      facecount,facetimes;
+extern  int      facecount, facetimes;
+extern  word     plux,pluy;         // player coordinates scaled to unsigned
+extern  int32_t  thrustspeed;
+extern  objtype  *LastAttacker;
 
 void    Thrust (int angle, int32_t speed);
 void    SpawnPlayer (int tilex, int tiley, int dir);
-void    TakeDamage (int points, objtype *attacker);
+void    TakeDamage (int points,objtype *attacker);
 void    GivePoints (int32_t points);
 void    GetBonus (statobj_t *check);
 void    GiveWeapon (int weapon);
 void    GiveAmmo (int ammo);
 void    GiveKey (int key);
-void    StatusDrawFace (unsigned picnum);
+
+//
+// player state info
+//
+
+void    StatusDrawFace(unsigned picnum);
 void    DrawFace (void);
 void    DrawHealth (void);
 void    HealSelf (int points);
@@ -1316,12 +871,11 @@ void    DrawAmmo (void);
 =============================================================================
 */
 
-extern  statobj_t   statobjlist[MAXSTATS];
-extern  statobj_t   *laststatobj;
+extern  doorobj_t doorobjlist[MAXDOORS];
+extern  doorobj_t *lastdoorobj;
+extern  short     doornum;
 
-extern  doorobj_t   doorobjlist[MAXDOORS];
-extern  doorobj_t   *lastdoorobj;
-extern  short       doornum;
+extern  word      doorposition[MAXDOORS];
 
 extern  byte      areaconnect[NUMAREAS][NUMAREAS];
 
@@ -1330,8 +884,8 @@ extern  boolean   areabyplayer[NUMAREAS];
 extern word     pwallstate;
 extern word     pwallpos;        // amount a pushable wall has been moved (0-63)
 extern word     pwallx,pwally;
-extern byte     pwalldir;
-extern tiletype pwalltile;
+extern byte     pwalldir,pwalltile;
+
 
 void InitDoorList (void);
 void InitStaticList (void);
@@ -1355,69 +909,9 @@ void InitAreas (void);
 
 #define s_nakedbody s_static10
 
-extern  statetype s_grddie1;
-extern  statetype s_dogdie1;
-extern  statetype s_ofcdie1;
-extern  statetype s_mutdie1;
-extern  statetype s_ssdie1;
-extern  statetype s_bossdie1;
-extern  statetype s_schabbdie1;
-extern  statetype s_fakedie1;
-extern  statetype s_mechadie1;
-extern  statetype s_hitlerdie1;
-extern  statetype s_greteldie1;
-extern  statetype s_giftdie1;
-extern  statetype s_fatdie1;
-
-extern  statetype s_spectredie1;
-extern  statetype s_angeldie1;
-extern  statetype s_transdie0;
-extern  statetype s_uberdie0;
-extern  statetype s_willdie1;
-extern  statetype s_deathdie1;
-
-
-extern  statetype s_grdchase1;
-extern  statetype s_dogchase1;
-extern  statetype s_ofcchase1;
-extern  statetype s_sschase1;
-extern  statetype s_mutchase1;
-extern  statetype s_bosschase1;
-extern  statetype s_schabbchase1;
-extern  statetype s_fakechase1;
-extern  statetype s_mechachase1;
-extern  statetype s_gretelchase1;
-extern  statetype s_giftchase1;
-extern  statetype s_fatchase1;
-
-extern  statetype s_spectrechase1;
-extern  statetype s_angelchase1;
-extern  statetype s_transchase1;
-extern  statetype s_uberchase1;
-extern  statetype s_willchase1;
-extern  statetype s_deathchase1;
-
-extern  statetype s_blinkychase1;
-extern  statetype s_hitlerchase1;
-
-extern  statetype s_grdpain;
-extern  statetype s_grdpain1;
-extern  statetype s_ofcpain;
-extern  statetype s_ofcpain1;
-extern  statetype s_sspain;
-extern  statetype s_sspain1;
-extern  statetype s_mutpain;
-extern  statetype s_mutpain1;
-
-extern  statetype s_deathcam;
-
-extern  statetype s_schabbdeathcam2;
-extern  statetype s_hitlerdeathcam2;
-extern  statetype s_giftdeathcam2;
-extern  statetype s_fatdeathcam2;
-
-void SpawnStand (int which, int tilex, int tiley, int dir);
-void SpawnPatrol (int which, int tilex, int tiley, int dir);
+void SpawnStand (enemy_t which, int tilex, int tiley, int dir);
+void SpawnPatrol (enemy_t which, int tilex, int tiley, int dir);
+void KillActor (objtype *ob);
 
 void SpawnDeadGuard (int tilex, int tiley);
 void SpawnBoss (int tilex, int tiley);
@@ -1446,30 +940,10 @@ void SpawnBJVictory (void);
 =============================================================================
 */
 
-extern  char    helpfilename[13],endfilename[13];
+extern  char    helpfilename[],endfilename[];
 
-extern  void    HelpScreens (void);
-extern  void    EndText (void);
-
-
-/*
-=============================================================================
-
-                               GP2X DEFINITIONS
-
-=============================================================================
-*/
-
-#if defined(GP2X)
-
-#if defined(GP2X_940)
-void GP2X_MemoryInit (void);
-void GP2X_Shutdown (void);
-#endif
-void GP2X_ButtonDown (int button);
-void GP2X_ButtonUp (int button);
-
-#endif
+extern  void    HelpScreens(void);
+extern  void    EndText(void);
 
 
 /*
@@ -1479,6 +953,11 @@ void GP2X_ButtonUp (int button);
 
 =============================================================================
 */
+
+static inline fixed FixedMul(fixed a, fixed b)
+{
+	return (fixed)(((int64_t)a * b + 0x8000) >> 16);
+}
 
 #ifdef PLAYDEMOLIKEORIGINAL
     #define DEMOCHOOSE_ORIG_SDL(orig, sdl) ((demorecord || demoplayback) ? (orig) : (sdl))
@@ -1491,28 +970,46 @@ void GP2X_ButtonUp (int button);
 #endif
 #define DEMOCOND_SDL                   (!DEMOCOND_ORIG)
 
-#define GetTicks() ((SDL_GetTicks()*7)/100)
+#define GetTicks() (((Uint32)SDL_GetTicks()*7)/100)
 
 #define ISPOINTER(x) ((((uintptr_t)(x)) & ~0xffff) != 0)
 
-#if !defined(_WIN32)
-#ifndef PICO_ON_DEVICE
-    static inline char *itoa (int value, char *string, int radix)
-    {
-        int len = strlen(string) + 1;
+#define CHECKMALLOCRESULT(x) if(!(x)) Quit("Out of memory at %s:%i", __FILE__, __LINE__)
 
-	    snprintf (string,len,"%d",value);
+#ifdef _MSC_VER
+    #define strcasecmp stricmp
+    #define strncasecmp strnicmp
+    #define snprintf _snprintf
+#endif
 
-	    return string;
-    }
-#endif
-    static inline char *ltoa (long value, char *string, int radix)
-    {
-        (void)radix;
-        sprintf (string,"%ld",value);
-        return string;
-    }
-#endif
+static inline char* intoa(int value, size_t size, char* string)
+{
+    snprintf(string, size, "%d", value);
+    return string;
+}
+
+static inline char* lntoa(long value, size_t size, char* string)
+{
+    snprintf(string, size, "%ld", value);
+    return string;
+}
+
+#define lengthof(x) (sizeof(x) / sizeof(*(x)))
+#define endof(x)    ((x) + lengthof(x))
+
+static inline word READWORD(byte *&ptr)
+{
+    word val = ptr[0] | ptr[1] << 8;
+    ptr += 2;
+    return val;
+}
+
+static inline longword READLONGWORD(byte *&ptr)
+{
+    longword val = ptr[0] | ptr[1] << 8 | ptr[2] << 16 | ptr[3] << 24;
+    ptr += 4;
+    return val;
+}
 
 
 /*
@@ -1541,11 +1038,11 @@ void GP2X_ButtonUp (int button);
      * ffDataTopLeft:     lower 8-bit: ShadeDefID
      * ffDataTopRight:    FeatureFlags
      * ffDataBottomLeft:  CloudSkyDefID or ParallaxStartTexture
-     * ffDataBottomRight: high byte: ceiling texture - low byte: floor texture
+     * ffDataBottomRight: unused
      *************************************************************/
 
     // The feature flags are stored as a wall in the upper right corner of each level
-    static inline word GetFeatureFlags (void)
+    static inline word GetFeatureFlags()
     {
         return ffDataTopRight;
     }
@@ -1553,17 +1050,15 @@ void GP2X_ButtonUp (int button);
 #endif
 
 #ifdef USE_FLOORCEILINGTEX
-    extern byte    *ceilingsource,*floorsource;
-
-    void DrawPlanes (void);
-#ifndef USE_MULTIFLATS
-    void GetFlatTextures (void);
-#endif
+    void DrawFloorAndCeiling(byte *vbuf, unsigned vbufPitch, int min_wallheight);
 #endif
 
 #ifdef USE_PARALLAX
-    void DrawParallax (void);
-    void SetParallaxStartTexture (void);
+    void DrawParallax(byte *vbuf, unsigned vbufPitch);
+#endif
+
+#ifdef USE_DIR3DSPR
+    void Scale3DShape(byte *vbuf, unsigned vbufPitch, statobj_t *ob);
 #endif
 
 #endif

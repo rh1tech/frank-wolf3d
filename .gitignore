@@ -1,5 +1,6 @@
 # Build Directory
 build/
+build-*/
 
 # Binary and Object Files
 *.elf

@@ -1,81 +1,90 @@
 /*
- * WOLF3D - RP2350 Port (frank-wolf3d)
- * Main entry point with overclocking support
+ * frank-wolf3d — the start: the card and its settings, the clocks, the
+ * picture, the menus; then the game chosen there, until it is quit (which
+ * restarts the board: the engine never runs twice).
+ *
+ * The clocks at power-on, the flash's Quad Enable, the PSRAM and the heap
+ * are frank-sdk's (its constructor, before main).
+ *
+ * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
-#include "pico/stdlib.h"
-#include "hardware/vreg.h"
-#include "hardware/clocks.h"
-#include "hardware/structs/qmi.h"
 #include <stdio.h>
+#include <string.h>
 
-#include "board_config.h"
+#include "ff.h"
+#include "frank/input.h"
+#include "frank/platform.h"
+#include "frank/storage.h"
+#include "frank/video.h"
+#include "hardware/watchdog.h"
+#include "pico/stdlib.h"
+#include "wolf_cfg.h"
+#include "wolf_glue.h"
+#include "wolf_ui.h"
+#include "wolf_video.h"
 
-// Flash timing configuration for overclocking
-// Must be called BEFORE changing system clock
-// FLASH_MAX_FREQ_MHZ is defined via CMake (66 or 88 MHz)
+/* over the restart that follows an error: the menus show it */
+static char error_text[256] __attribute__((section(".uninitialized_data.wolf_error")));
+static uint32_t error_mark __attribute__((section(".uninitialized_data.wolf_error")));
+#define ERROR_MARK 0x57455252u
 
-static void __no_inline_not_in_flash_func(set_flash_timings)(int cpu_mhz) {
-    const int clock_hz = cpu_mhz * 1000000;
-    const int max_flash_freq = FLASH_MAX_FREQ_MHZ * 1000000;
-
-    int divisor = (clock_hz + max_flash_freq - (max_flash_freq >> 4) - 1) / max_flash_freq;
-    if (divisor == 1 && clock_hz >= 166000000) {
-        divisor = 2;
+void wolf_quit(const char *error) {
+    if (error) {
+        printf("quit: %s\n", error);
+        snprintf(error_text, sizeof error_text, "%s", error);
+        error_mark = ERROR_MARK;
     }
-
-    int rxdelay = divisor;
-    if (clock_hz / divisor > 100000000 && clock_hz >= 166000000) {
-        rxdelay += 1;
-    }
-
-    qmi_hw->m[0].timing = 0x60007000 |
-                        rxdelay << QMI_M0_TIMING_RXDELAY_LSB |
-                        divisor << QMI_M0_TIMING_CLKDIV_LSB;
+    stdio_flush();
+    frank_reboot_clean(false);
 }
 
-// Provided by wolf_rp2350.c
-void wolf_rp2350_init(void);
+int main(void) {
+    frank_init("frank-wolf3d", FRANK_VERSION);
 
-// Provided by wl_main.c (original Wolf4SDL)
-int wolf_main(int argc, char *argv[]);
-
-int main() {
-    // Overclock support: For speeds > 252 MHz, increase voltage first
-#if CPU_CLOCK_MHZ > 252
-    vreg_disable_voltage_limit();
-    vreg_set_voltage(CPU_VOLTAGE);
-    set_flash_timings(CPU_CLOCK_MHZ);
-    sleep_ms(100);
-#endif
-
-    // Set system clock
-    // 640x480@60Hz pixel clock is ~25.2MHz, PIO DVI needs 10x = ~252MHz
-    if (!set_sys_clock_khz(CPU_CLOCK_MHZ * 1000, false)) {
-        set_sys_clock_khz(252 * 1000, true);
+    /* the card first: the settings may change the clocks, which has to
+     * happen before the picture and the sound start */
+    FRESULT fr = frank_sd_mount();
+    if (fr == FR_OK && wolf_cfg_boot()) {
+        f_unmount("");
+        fr = frank_sd_mount();
+    }
+    if (!frank_psram_size()) {
+        printf("frank-wolf3d: no PSRAM answered: the game needs it\n");
+        for (;;) {
+            frank_watchdog_feed();
+            frank_console_poll(NULL, NULL);
+            sleep_ms(10);
+        }
     }
 
-    stdio_init_all();
+    video_set_tv_pal(wolf_cfg.tv_pal);
+    video_init();
+    /* HDMI only when the sound goes to it: the menus are plain DVI too, or a
+     * DVI monitor that refuses the data islands shows nothing before a game */
+    frank_video_set_dvi(wolf_cfg.audio != WOLF_AUDIO_HDMI);
+    printf("video: %s\n", frank_video_backend());
+    wolf_cfg_apply_picture();
+    video_set_crt(wolf_cfg.crt, wolf_cfg.crt_strength);
+    wolf_ui_init();
+    if (fr != FR_OK)
+        wolf_ui_error("NO SD CARD", "The SD card did not mount.", "Put in a FAT32 or exFAT card with the game's files.",
+                      "Restart once the card is in");
+    frank_input_init();
 
-    // Brief startup delay for USB serial connection
-    for (int i = 0; i < 3; i++) {
-        sleep_ms(500);
+    if (error_mark == ERROR_MARK) {
+        error_mark = 0;
+        error_text[sizeof error_text - 1] = 0;
+        char *second = strchr(error_text, '\n');
+        if (second) {
+            *second++ = 0;
+            char *more = strchr(second, '\n');
+            if (more) *more = 0;
+        }
+        wolf_ui_error("THE GAME STOPPED", error_text, second, "Restart the board to go back to the list");
     }
 
-    printf("FRANK Wolf3D - Wolfenstein 3D for RP2350\n");
-    printf("System Clock: %lu MHz\n", clock_get_hz(clk_sys) / 1000000);
-
-    // Initialize RP2350 hardware (PSRAM, HDMI, SD, PS/2, audio)
-    wolf_rp2350_init();
-
-    printf("Starting Wolfenstein 3D...\n");
-
-    char *argv[] = {"wolf3d", NULL};
-    wolf_main(1, argv);
-
-    // Should never reach here
-    while (1) {
-        tight_loop_contents();
-    }
-
-    return 0;
+    const wolf_game_t *g = wolf_ui_launcher(wolf_clocks_reverted ? "Clocks reset: the last start failed" : NULL);
+    printf("game: %s\n", g->label);
+    wolf_engine_run(g->game, g->mission);
 }

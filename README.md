@@ -1,216 +1,175 @@
-# frank-wolf3d
+# FRANK Wolf3D
 
 Official page: **[frank.rh1.tech](https://frank.rh1.tech/)** — hub for all FRANK boards and firmware.
 
-Wolfenstein 3D for Raspberry Pi Pico 2 (RP2350) with HDMI output, SD card, PS/2 or USB keyboard/mouse, NES gamepad, and OPL music.
+Wolfenstein 3D and Spear of Destiny for the Raspberry Pi Pico 2 (RP2350), with HDMI, VGA or composite output, SD card, PS/2 or USB keyboard and mouse, gamepads and OPL music.
 
-<img src="screenshots/screen1.png" width="400">
+A welcome screen (WOLF3D over a walk through a castle), then a 640x480 list of the games on the card, each with its own title screen read from its files. Settings (F12, or the pad's Back) and a menu over the paused game are in the same look.
 
-<img src="screenshots/screen2.png" width="400">
+## Screenshots
 
-<img src="screenshots/screen3.png" width="400">
+| Welcome screen | Game list | Paused game |
+|:---:|:---:|:---:|
+| ![Welcome screen](screenshots/welcome.png) | ![Game list](screenshots/games.png) | ![Paused game](screenshots/paused.png) |
+| **In the game** | **Settings** | |
+| ![In the game](screenshots/game.png) | ![Settings](screenshots/settings.png) | |
+
+## Supported Games
+
+One image plays all of them; what is on the card is found by its files.
+
+| Game | Files |
+|------|-------|
+| **Wolfenstein 3D**, full, 1.1 to 1.4 (Apogee, GT, id, Activision) | `.WL6` |
+| **Wolfenstein 3D**, three episodes | `.WL3` |
+| **Wolfenstein 3D**, shareware, 1.0 to 1.4 | `.WL1` |
+| **Spear of Destiny** | `.SOD` or `.SD1` |
+| **Return to Danger**, **Ultimate Challenge** (mission disks 2 and 3) | `.SD2`, `.SD3` |
+| **Spear of Destiny**, demo | `.SDM` |
+
+Tested so far: the full Wolfenstein 3D 1.1, on the FRANK M2 with HDMI. The other games use the engine's own support for them, and the other boards' firmwares are built, not tried.
 
 ## Supported Boards
 
-This firmware is designed for RP2350-based boards with integrated HDMI, SD card, PS/2 (or USB), and PSRAM:
+The firmware is built on [frank-sdk](https://github.com/rh1tech/frank-sdk), and runs on every board it supports that has a picture output:
 
-- **[FRANK](https://rh1.tech/projects/frank?area=about)** -- A versatile development board based on RP Pico 2, HDMI output, and extensive I/O options.
-- **[Murmulator](https://murmulator.ru)** -- A compact retro-computing platform based on RP Pico 2, designed for emulators and classic games.
+| ID | Board | Video | Sound | Keyboard / mouse / pad |
+|----|-------|-------|-------|------------------------|
+| M1 | Murmulator 1.x pinout (FRANK M1, M1P2) | HDMI (PIO), VGA (PIO) | I2S DAC, PWM, HDMI | USB, PS/2 |
+| M2 | [FRANK](https://rh1.tech/projects/frank?area=about) M2 / [Murmulator](https://murmulator.ru) 2.0 pinout | HDMI, VGA (HSTX or PIO), composite | I2S DAC, PWM, HDMI | USB, PS/2, NES/SNES |
+| NA | FRANK Next rev A (1.xx) | HDMI | TLV320 codec, HDMI | USB (on-board hub) |
+| NB | FRANK Next rev B (2.xx), not tested: no board built yet | HDMI | TLV320 codec, HDMI | USB (on-board hub) |
+| FZ | FRANK Z0 | HDMI | TLV320 codec (speaker or jack), PCM5122 HAT, HDMI | USB (PIO-USB) |
+| FN | FRANK Nano | HDMI | HDMI | USB (PIO-USB) |
+| Z0 | [Waveshare RP2350-PiZero](https://www.waveshare.com/rp2350-pizero.htm) | HDMI (PIO) | I2S DAC module, PCM5122 HAT, PWM, HDMI | USB (PIO-USB socket), PS/2, NES/SNES |
+| OP | [Olimex PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/PICO-PC/) with a Pico 2 | HDMI, VGA (HSTX or PIO) | PWM, HDMI | USB, PS/2, NES/SNES |
+| AF | [Adafruit Fruit Jam](https://www.adafruit.com/product/6200) | HDMI | TLV320 codec, HDMI | USB (PIO-USB) |
+| OL | [Olimex RP2350pc](https://www.olimex.com/Products/RaspberryPi/PICO/RP2350pc/) | HDMI | ES8311 codec, HDMI | USB (on-board hub) |
+| PB | FRANK PGA rev B (2.00): a PGA2350 on the M2 pinout | one-pin composite (NTSC); HDMI and VGA as M2 | I2S DAC | USB, PS/2 |
 
-Both boards provide all necessary peripherals out of the box -- no additional wiring required.
+The pins of each board are in frank-sdk's board pages: [docs/boards](https://github.com/rh1tech/frank-sdk/tree/main/docs/boards).
+
+The Core 2 (C2) is an experimental board and is not supported.
 
 ## Features
 
-- Native 320x200 HDMI video output with triple-buffered vsync
-- Full OPL2 music emulation
-- 8MB QSPI PSRAM support for game data
-- SD card support for game files and savegames
-- PS/2 and USB keyboard and mouse input
-- NES gamepad support (GPIO bit-bang, no PIO required)
-- I2S audio output via PIO + DMA ping-pong
-- Sound effects (AdLib, PC speaker) and digitized sounds
+- The engine is [intenseflow](https://github.com/fabiangreffrath/intenseflow), a current Wolf4SDL, with its drawing rewritten for the RP2350: the picture, the drawing code and the textures in use are in SRAM ([what changed](src/wolf3d/PATCHES.md))
+- 60 frames a second, the display's limit, at 504 and at 378 MHz: a frame takes about 1 ms (1.5 to 1.8 ms at 378)
+- 320x200 in the middle of a 640x480 signal, or stretched over the full height as a VGA monitor showed it
+- Digitized sounds (8 at once), AdLib and PC speaker effects, and the OPL2 music, mixed on the second core
+- Sound through HDMI, an I2S DAC, PWM, the board's codec or a PCM5122 DAC HAT, switchable while a game runs
+- USB gamepads (XInput, DualShock 4, DualSense, generic HID) with analog sticks, NES and SNES pads
+- Keys, mouse and pad buttons can all be changed in F12
+- CRT effect (scanlines or an aperture grille) on the HSTX HDMI boards
+- A clock that fails to start goes back to the safe ones by itself
 
 ## Hardware Requirements
 
-- **Raspberry Pi Pico 2** (RP2350) or compatible board
+- One of the boards above, or a Raspberry Pi Pico 2 (RP2350) wired as one of them
 - **8MB QSPI PSRAM** (mandatory)
-- **HDMI connector** (directly connected via resistors, no HDMI encoder needed)
-- **SD card module** (SPI mode)
-- **PS/2 or USB keyboard and mouse**
-- **I2S DAC module** (e.g., TDA1387) for audio output
-- **NES gamepad** (optional)
+- **SD card**
+- **PS/2 or USB keyboard**, or a gamepad
 
 ### PSRAM Options
 
-This project requires 8MB PSRAM. You can obtain PSRAM-equipped hardware in several ways:
+FRANK Wolf3D requires 8MB PSRAM to run. You can obtain PSRAM-equipped hardware in several ways:
 
 1. **Solder a PSRAM chip** on top of the Flash chip on a Pico 2 clone (SOP-8 flash chips are only available on clones, not the original Pico 2)
 2. **Build a [Nyx 2](https://rh1.tech/projects/nyx?area=nyx2)** -- a DIY RP2350 board with integrated PSRAM
 3. **Purchase a [Pimoroni Pico Plus 2](https://shop.pimoroni.com/products/pimoroni-pico-plus-2?variant=42092668289107)** -- a ready-made Pico 2 with 8MB PSRAM
+4. **Use a board with PSRAM on it**: FRANK Next, Z0 and Nano, Waveshare RP2350-PiZero, Fruit Jam, Olimex RP2350pc
 
-## Board Configurations
+On M1 and M2 the PSRAM chip-select pin is found from the chip package: GPIO47 on an RP2350B, GPIO19 (M1) or GPIO8 (M2) on an RP2350A.
 
-Two GPIO layouts are supported: **M1** and **M2**. The PSRAM pin is auto-detected based on chip package:
-- **RP2350B**: GPIO47 (both M1 and M2)
-- **RP2350A**: GPIO19 (M1) or GPIO8 (M2)
+## Firmware Files
 
-### HDMI (via 270 Ohm resistors)
-| Signal | M1 GPIO | M2 GPIO |
-|--------|---------|---------|
-| CLK-   | 6       | 12      |
-| CLK+   | 7       | 13      |
-| D0-    | 8       | 14      |
-| D0+    | 9       | 15      |
-| D1-    | 10      | 16      |
-| D1+    | 11      | 17      |
-| D2-    | 12      | 18      |
-| D2+    | 13      | 19      |
+`<board>_frank-wolf3d_<version>.uf2` is the board's default output (HDMI), `<board>_frank-wolf3d-<output>_<version>.uf2` another one: `vga` (HSTX: M2, OP), `vgapio` (PIO: M1, M2, OP), `composite` (M2), `cvbs` (one pin: PB).
 
-### SD Card (SPI mode)
-| Signal  | M1 GPIO | M2 GPIO |
-|---------|---------|---------|
-| CLK     | 2       | 6       |
-| CMD     | 3       | 7       |
-| DAT0    | 4       | 4       |
-| DAT3/CS | 5       | 5       |
+The HDMI image is plain DVI until Settings > Sound > Output is HDMI. Del held at power-on goes back to DVI and the default clocks.
 
-### PS/2 Keyboard
-| Signal | M1 GPIO | M2 GPIO |
-|--------|---------|---------|
-| CLK    | 0       | 2       |
-| DATA   | 1       | 3       |
+### Clocks
 
-### PS/2 Mouse
-| Signal | M1 GPIO | M2 GPIO |
-|--------|---------|---------|
-| CLK    | 14      | 0       |
-| DATA   | 15      | 1       |
-
-### NES Gamepad
-| Signal | M1 GPIO | M2 GPIO |
-|--------|---------|---------|
-| CLK    | 20      | 20      |
-| LATCH  | 21      | 21      |
-| DATA   | 22      | 26      |
-
-### I2S Audio
-| Signal | M1 GPIO | M2 GPIO |
-|--------|---------|---------|
-| DATA   | 26      | 9       |
-| BCLK   | 27      | 10      |
-| LRCLK  | 28      | 11      |
-
-## Building
-
-### Prerequisites
-
-1. Install the [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk) (version 2.0+)
-2. Set environment variable: `export PICO_SDK_PATH=/path/to/pico-sdk`
-3. Install ARM GCC toolchain
-
-### Build Steps
-
-```bash
-# Clone the repository
-git clone https://github.com/rh1tech/frank-wolf3d.git
-cd frank-wolf3d
-
-# Build for M1 layout (default)
-mkdir build && cd build
-cmake -DBOARD_VARIANT=M1 ..
-make -j$(nproc)
-
-# Build for M2 layout
-cmake -DBOARD_VARIANT=M2 ..
-make -j$(nproc)
-```
-
-### Build Options
-
-| Option | Description |
-|--------|-------------|
-| `-DBOARD_VARIANT=M1` | Use M1 GPIO layout (default) |
-| `-DBOARD_VARIANT=M2` | Use M2 GPIO layout |
-| `-DCPU_SPEED=504` | CPU overclock in MHz (252, 378, 504) |
-| `-DPSRAM_SPEED=133` | PSRAM speed in MHz (84, 100, 133, 166) |
-| `-DFLASH_SPEED=88` | Flash speed in MHz (66, 88) |
-| `-DUSB_HID_ENABLED=1` | Enable USB HID host (keyboard, mouse, gamepad) |
-
-### Release Builds
-
-To build both M1 and M2 variants with version numbering:
-
-```bash
-./release.sh
-```
-
-### Flashing
-
-```bash
-# With device in BOOTSEL mode:
-picotool load build/frank-wolf3d.uf2
-
-# Or with device running:
-picotool load -f build/frank-wolf3d.uf2
-```
+504 / 126 / 126 MHz (CPU / PSRAM / flash) by default; 378 MHz can be chosen in Settings > System. HDMI through PIO (M1, Z0) and composite are 504 only (`cvbs`: 501). The image starts at the safe clocks (378 / 66 / 66, or 504 / 66 / 66 where 378 has no picture) and comes back to them when a start hangs.
 
 ## SD Card Setup
 
 1. Format an SD card as FAT32
-2. Create a `wolf3d` folder on the SD card
-3. Copy Wolfenstein 3D data files to the `wolf3d` folder:
-   - Full version: `.wl6` files (VSWAP.WL6, MAPHEAD.WL6, etc.)
-   - Shareware: `.wl1` files
-4. Savegames are stored alongside the data files
+2. Copy the game's files (`VSWAP`, `GAMEMAPS`, `MAPHEAD`, `VGAGRAPH`, `VGAHEAD`, `VGADICT`, `AUDIOT`, `AUDIOHED`) into a `wolf3d` folder. Different games can share it. `/sod` and `/spear` are searched too
+
+Saves, high scores and each game's settings are in `/wolf3d` (`savegam?.*`, `frank.*`). The board's settings are in `/frank-wolf3d.ini`:
+
+| Key | Values | Meaning |
+|-----|--------|---------|
+| `cpu_mhz` | 378, 504 (default) | CPU clock |
+| `psram_mhz`, `flash_mhz` | 66, 84, 100, 126 (default), 168 | Memory clocks at most (the board's top) |
+| `shift_x`, `shift_y` | -32..32 | Picture shift |
+| `stretch` | 0, 1 | The game over the full height |
+| `show_fps` | 0, 1 | Frames a second |
+| `keyboard` | 0 US, 1 UK, 2 German, 3 French | Keyboard layout |
+| `autostart` | `wl6`, `wl1`, `sod` ..., or empty | Game to start at boot |
+| `audio` | `auto`, `hdmi`, `speaker`, `headphones`, `hat` | Sound output |
+| `fx_volume`, `music_volume` | 0..10 | Volumes |
+| `tv` | `pal`, `ntsc` | Composite TV system |
+| `crt`, `crt_strength` | `off`, `scanlines`, `grille`; 0..10 | The CRT effect |
+| `dead_zone`, `swap_sticks` | 0..50 (%); 0, 1 | The pad's sticks |
+| `welcome` | 0, 1 | The welcome screen at boot |
 
 ## Controls
 
-### Keyboard
-- Arrow keys: Move/Turn
-- Ctrl: Fire
-- Alt: Strafe
-- Shift: Run
-- Space: Open doors/Use
-- 1-4: Select weapon
-- Escape: Menu
-- Enter: Confirm
+| Key | Action |
+|-----|--------|
+| Arrows, W / S | Move, turn |
+| , / . | Strafe left / right |
+| Ctrl | Fire |
+| Space | Open |
+| Left Shift | Run |
+| Alt | Strafe on |
+| 1-4, [ / ] | Weapons |
+| Esc | Game menu |
+| F2, F3 / F8, F9 | Save, load / quick save, quick load |
+| Pause | Pause |
+| **F12** | Menu over the game, Settings |
 
-### Mouse
-- Move left/right: Turn
-- Left button: Fire
-- Right button: Strafe
-- Middle button: Open doors/Use
+- Mouse: turns and walks; left button fires, right strafes, middle opens
+- USB pad: left stick moves and strafes, right stick turns, D-pad moves; RT fire, A open, LT run, X strafe, LB / RB weapons, Start menu, Back Settings
+- NES / SNES pad: D-pad moves; Start menu, Select Settings
 
-### NES Gamepad
-- D-pad: Move (in-game) / Navigate (menus)
-- A: Fire
-- B: Strafe
-- Start: Menu (Escape)
-- Select: Confirm (Enter)
+## Building
+
+Needs the [Pico SDK](https://github.com/raspberrypi/pico-sdk) (2.0+, `PICO_SDK_PATH`) and the ARM GCC toolchain.
+
+```bash
+git clone --recursive https://github.com/rh1tech/frank-wolf3d.git
+cd frank-wolf3d
+./build.sh M2                              # HDMI, into ./build
+./build.sh M2 -DFRANK_VIDEO_OUT=vga        # another output
+./release.sh 2.00                          # every board and output, into release/
+```
+
+| Option | Description |
+|--------|-------------|
+| `-DFRANK_BOARD=M2` | M1 M2 NA NB FZ FN Z0 OP AF OL PB |
+| `-DFRANK_VIDEO_OUT=hdmi` | `hdmi`, `vga`, `composite` or `cvbs`, where the board has it |
+| `-DFRANK_VGA_BACKEND=hstx` | VGA through `hstx` or `pio` |
+| `-DFRANK_CONSOLE=usb` | Development: the native USB is a serial console (`~BOOT~` reboots into BOOTSEL) |
+| `-DWOLF_BENCH=1` | Development: frames a second and the time each takes, on the console |
+
+`tools/host_render.sh` draws the menus and `tools/host_game.sh` runs the game on the desktop, both to PNGs.
+
+Flashing: hold BOOTSEL while powering up, then copy the UF2 to the `RP2350` drive or `picotool load -v -x FILE.uf2`.
 
 ## License
 
-GNU General Public License v2. See [LICENSE](LICENSE) for details.
+GNU General Public License v2 or later. See [LICENSE](LICENSE).
 
-This project is based on:
-- [Wolf4SDL](https://github.com/11001011101001011/Wolf4SDL) -- SDL port of Wolfenstein 3D
-- Original Wolfenstein 3D engine by id Software (John Carmack, John Romero, et al.)
-- [Murmulator](https://murmulator.ru) PS/2 keyboard driver by Murmulator team
-- [EMU8950](https://github.com/digital-sound-antiques/emu8950) by Mitsutaka Okazaki (OPL2 emulator)
+- Wolfenstein 3D by id Software (John Carmack, John Romero, Tom Hall, Adrian Carmack and others)
+- [intenseflow](https://github.com/fabiangreffrath/intenseflow) by Fabian Greffrath, from Wolf4SDL by Moritz Kroll and its contributors: `src/wolf3d`, under the GPL or id's licence
+- [EMU8950](https://github.com/digital-sound-antiques/emu8950) by Mitsutaka Okazaki (MIT), with Graham Sanderson's changes from [rp2040-doom](https://github.com/kilograham/rp2040-doom)
+- [frank-sdk](https://github.com/rh1tech/frank-sdk) (MIT): board support, video, audio, input and storage, with their own credits
+- [Inter](https://rsms.me/inter/) by Rasmus Andersson (OFL, `fonts/OFL.txt`)
 
-Third-party components under compatible licenses:
-- NES gamepad driver (MIT, based on [pico-infonesPlus](https://github.com/fhoedemakers/pico-infonesPlus))
-- SD card driver (BSD-2-Clause, based on [pico_fatfs_test](https://github.com/elehobica/pico_fatfs_test))
-- FatFS (permissive, by ChaN)
-- PIO SPI (BSD-3-Clause, Raspberry Pi Foundation)
+The games' data files are not included.
 
 ## Author
 
 Mikhail Matveev <xtreme@rh1.tech>
-
-## Acknowledgments
-
-- id Software for the original Wolfenstein 3D
-- The Wolf4SDL team for the portable SDL source port
-- The Murmulator team for PS/2 keyboard and HDMI drivers
-- The Raspberry Pi Foundation for the RP2350 and Pico SDK

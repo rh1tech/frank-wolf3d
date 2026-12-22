@@ -5,8 +5,8 @@
 //	By Jason Blochowiak
 //
 
-#ifndef	__ID_US_H_
-#define	__ID_US_H_
+#ifndef	__ID_US__
+#define	__ID_US__
 
 #ifdef	__DEBUG__
 #define	__DEBUG_UserMgr__
@@ -21,12 +21,12 @@
 
 #define	MaxHighName	57
 #define	MaxScores	7
-typedef	struct
+typedef	PACKED_STRUCT(
 {
     char	name[MaxHighName + 1];
     int32_t	score;
     word	completed,episode;
-} HighScore;
+}) HighScore;
 
 #define	MaxGameName		32
 #define	MaxSaveGames	6
@@ -47,7 +47,8 @@ typedef	struct
         px,py;
 } WindowRec;	// Record used to save & restore screen windows
 
-extern	boolean		ingame;		// Set by game code if a game is in progress
+extern	boolean		ingame,		// Set by game code if a game is in progress
+					loadedgame;	// Set if the current game was loaded
 extern	word		PrintX,PrintY;	// Current printing location in the window
 extern	word		WindowX,WindowY,// Current location of window
 					WindowW,WindowH;// Current size of window
@@ -58,10 +59,11 @@ extern void			(*USL_DrawString)(const char *);
 extern	boolean		(*USL_SaveGame)(int),(*USL_LoadGame)(int);
 extern	void		(*USL_ResetGame)(void);
 extern	SaveGame	Games[MaxSaveGames];
-extern	HighScore	Scores[MaxScores];
+extern	HighScore	Scores[];
 
 #define	US_HomeWindow()	{PrintX = WindowX; PrintY = WindowY;}
 
+void            US_SetScanNames();
 void            US_Startup(void);
 void            US_Shutdown(void);
 void			US_TextScreen(void),

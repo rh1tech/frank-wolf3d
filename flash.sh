@@ -1,2 +1,3 @@
 #!/bin/bash
-picotool load ./build/frank-wolf3d.elf -f && picotool reboot
+# flash.sh: load ./build's image (build.sh) with picotool, the board in BOOTSEL
+picotool load ./build/*_wolf3d_*.uf2 -f && picotool reboot

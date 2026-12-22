@@ -5,28 +5,26 @@
 //      By Jason Blochowiak
 //
 
-#ifndef __ID_SD_H_
-#define __ID_SD_H_
-
-#define alOut(n,b) YM3812Write(oplChip, n, b)
+#ifndef __ID_SD__
+#define __ID_SD__
 
 #define TickBase        70      // 70Hz per tick - used as a base for timer 0
 
-enum SDMode
+typedef enum
 {
     sdm_Off,
     sdm_PC,sdm_AdLib,
-};
+} SDMode;
 
-enum SMMode
+typedef enum
 {
     smm_Off,smm_AdLib
-};
+} SMMode;
 
-enum SDSMode
+typedef enum
 {
     sds_Off,sds_PC,sds_SoundBlaster
-};
+} SDSMode;
 
 typedef struct
 {
@@ -107,11 +105,7 @@ typedef struct
     fixed globalsoundx, globalsoundy;
 } globalsoundpos;
 
-typedef struct
-{
-    uint32_t startpage;
-    uint32_t length;
-} digiinfo;
+#define NUM_DIGI_CHANNELS 8
 
 extern globalsoundpos channelSoundPos[];
 
@@ -119,25 +113,26 @@ extern globalsoundpos channelSoundPos[];
 extern  boolean         AdLibPresent,
                         SoundBlasterPresent,
                         SoundPositioned;
-extern  byte            SoundMode;
-extern  byte            DigiMode;
-extern  byte            MusicMode;
-extern  word            NumDigi;
-extern  digiinfo        *DigiList;
+extern  SDMode          SoundMode;
+extern  SDSMode         DigiMode;
+extern  SMMode          MusicMode;
 extern  int             DigiMap[];
 extern  int             DigiChannel[];
 
-#define GetTimeCount()  ((SDL_GetTicks()*7)/100)
+#define GetTimeCount()  (((Uint32)SDL_GetTicks()*7)/100)
+
+inline void Delay(int wolfticks)
+{
+    if(wolfticks>0) SDL_Delay(wolfticks * 100 / 7);
+}
 
 // Function prototypes
-void            Delay (int32_t wolfticks);
-
 extern  void    SD_Startup(void),
                 SD_Shutdown(void);
 
 extern  int     SD_GetChannelForDigi(int which);
 extern  void    SD_PositionSound(int leftvol,int rightvol);
-extern  boolean SD_PlaySound (int sound);
+extern  boolean SD_PlaySound(soundnames sound);
 extern  void    SD_SetPosition(int channel, int leftvol,int rightvol);
 extern  void    SD_StopSound(void),
                 SD_WaitSoundDone(void);
@@ -149,11 +144,11 @@ extern  void    SD_MusicOn(void),
 extern  int     SD_MusicOff(void);
 
 extern  boolean SD_MusicPlaying(void);
-extern  boolean SD_SetSoundMode(byte mode);
-extern  boolean SD_SetMusicMode(byte mode);
+extern  boolean SD_SetSoundMode(SDMode mode);
+extern  boolean SD_SetMusicMode(SMMode mode);
 extern  word    SD_SoundPlaying(void);
 
-extern  void    SD_SetDigiDevice(byte);
+extern  void    SD_SetDigiDevice(SDSMode);
 extern  void	SD_PrepareSound(int which);
 extern  int     SD_PlayDigitized(word which,int leftpos,int rightpos);
 extern  void    SD_StopDigitized(void);
