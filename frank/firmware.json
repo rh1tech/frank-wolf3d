@@ -16,61 +16,51 @@
     "en": {
       "excerpt": "Wolfenstein 3D. The 1992 shooter with AdLib music.",
       "summary": "Wolfenstein 3D. The 1992 shooter with AdLib music. You need the original game files. Based on Wolf4SDL.",
-      "history": "Released by id Software on May 5, 1992 and distributed by Apogee, Wolfenstein 3D effectively created the modern first-person shooter. Its raycaster engine ran texture-mapped 3D corridors at a smooth frame rate on a 386, the shareware first episode introduced millions of people to the format, and the design template — keys, doors, secret walls, increasingly large levels — defined the genre for the rest of the decade. id open-sourced the engine in 1995, which is why it has been ported to almost every device with a screen.",
+      "history": "id Software released it on 5 May 1992, a year and a half before Doom. The first episode was free to copy, and it spread to PCs everywhere. The source code has been open since 1995.",
       "highlights": [
-        "Wolf4SDL-based engine; runs full WL6, WL3 and WL1 (shareware) data with auto-detect.",
-        "Native 320×200 HDMI output with triple-buffered vsync.",
-        "MAME YM3812 OPL music plus PC-speaker and digitised sound.",
-        "I2S audio output with PIO + DMA ping-pong.",
-        "PS/2 keyboard input, USB HID keyboard, NES gamepad direct."
+        "The full game, the three-episode version or the free shareware.",
+        "Original music and sound effects.",
+        "PS/2 or USB keyboard, NES gamepad."
       ]
     },
     "ru": {
       "excerpt": "Wolfenstein 3D. Шутер 1992 года с музыкой AdLib.",
       "summary": "Wolfenstein 3D. Шутер 1992 года с музыкой AdLib. Нужны файлы оригинальной игры. В основе Wolf4SDL.",
-      "history": "Wolfenstein 3D был выпущен компанией id Software 5 мая 1992 года и распространялся издателем Apogee. Игра фактически сформировала жанр современного FPS. Её движок на основе технологии raycasting обеспечивал плавное отображение текстурированных трёхмерных уровней на процессоре 386. Shareware-эпизод позволил миллионам пользователей познакомиться с жанром, а ключевые элементы дизайна — ключи, двери, секретные стены и постепенное усложнение уровней — определили облик FPS на следующее десятилетие. Исходный код движка был опубликован id Software в 1995 году, что обеспечило широкую поддержку Wolfenstein 3D на самых разных платформах.",
+      "history": "id Software выпустила её 5 мая 1992 года, за полтора года до Doom. Первый эпизод можно было свободно копировать, и он разошёлся по компьютерам всего мира. Исходный код открыт с 1995 года.",
       "highlights": [
-        "Движок на основе Wolf4SDL; поддержка данных WL6, WL3 и WL1 (shareware) с автоопределением.",
-        "Нативный вывод HDMI 320×200 с тройной буферизацией и vsync.",
-        "Музыка OPL через эмулятор YM3812 от MAME; PC-спикер и цифровые звуковые эффекты.",
-        "Вывод звука по I2S с использованием PIO и DMA ping-pong.",
-        "Поддержка PS/2- и USB HID-клавиатуры, NES-геймпада напрямую."
+        "Полная игра, версия на три эпизода или бесплатная shareware.",
+        "Оригинальная музыка и звуки.",
+        "Клавиатура PS/2 или USB, геймпад NES."
       ]
     },
     "uk": {
       "excerpt": "Wolfenstein 3D. Шутер 1992 року з музикою AdLib.",
       "summary": "Wolfenstein 3D. Шутер 1992 року з музикою AdLib. Потрібні файли оригінальної гри. В основі Wolf4SDL.",
-      "history": "Wolfenstein 3D було випущено компанією id Software 5 травня 1992 року, гра поширювалася видавцем Apogee. Гра фактично сформувала жанр сучасного FPS. Її рушій на основі технології raycasting забезпечував плавне відображення текстурованих тривимірних рівнів на процесорі 386. Shareware-епізод дозволив мільйонам користувачів познайомитися з жанром, а ключові елементи дизайну — ключі, двері, секретні стіни та поступове ускладнення рівнів — визначили обличчя FPS на наступне десятиліття. Вихідний код рушія було опубліковано id Software 1995 року, що забезпечило широку підтримку Wolfenstein 3D на найрізноманітніших платформах.",
+      "history": "id Software випустила її 5 травня 1992 року, за півтора року до Doom. Перший епізод можна було вільно копіювати, і він розійшовся комп’ютерами всього світу. Вихідний код відкритий із 1995 року.",
       "highlights": [
-        "Рушій на основі Wolf4SDL; підтримка даних WL6, WL3 та WL1 (shareware) з автовизначенням.",
-        "Нативне виведення HDMI 320×200 з потрійною буферизацією та vsync.",
-        "Музика OPL через емулятор YM3812 від MAME; PC-спікер та цифрові звукові ефекти.",
-        "Виведення звуку по I2S з використанням PIO та DMA ping-pong.",
-        "Підтримка PS/2- та USB HID-клавіатури, NES-геймпада напряму."
+        "Повна гра, версія на три епізоди або безплатна shareware.",
+        "Оригінальна музика і звуки.",
+        "Клавіатура PS/2 або USB, геймпад NES."
       ]
     },
     "be": {
       "excerpt": "Wolfenstein 3D. Шутар 1992 года з музыкай AdLib.",
       "summary": "Wolfenstein 3D. Шутар 1992 года з музыкай AdLib. Патрэбны файлы арыгінальнай гульні. У аснове Wolf4SDL.",
-      "history": "Wolfenstein 3D быў выпушчаны кампаніяй id Software 5 траўня 1992 года, гульня распаўсюджвалася выдаўцом Apogee. Гульня фактычна сфармавала жанр сучаснага FPS. Яе рухавік на аснове тэхналогіі raycasting забяспечваў плыўнае адлюстраванне тэкстураваных трохмерных узроўняў на працэсары 386. Shareware-эпізод дазволіў мільёнам карыстальнікаў пазнаёміцца з жанрам, а ключавыя элементы дызайну — ключы, дзверы, сакрэтныя сцены і паступовае ўскладненне ўзроўняў — вызначылі аблічча FPS на наступнае дзесяцігоддзе. Зыходны код рухавіка быў апублікаваны id Software у 1995 годзе, што забяспечыла шырокую падтрымку Wolfenstein 3D на самых розных платформах.",
+      "history": "id Software выпусціла яе 5 мая 1992 года, за паўтара года да Doom. Першы эпізод можна было свабодна капіраваць, і ён разышоўся па камп’ютарах усяго свету. Зыходны код адкрыты з 1995 года.",
       "highlights": [
-        "Рухавік на аснове Wolf4SDL; падтрымка дадзеных WL6, WL3 і WL1 (shareware) з аўтавызначэннем.",
-        "Натыўны вывад HDMI 320×200 з патройнай буферызацыяй і vsync.",
-        "Музыка OPL праз эмулятар YM3812 ад MAME; PC-спікер і лічбавыя гукавыя эфекты.",
-        "Вывад гуку па I2S з выкарыстаннем PIO і DMA ping-pong.",
-        "Падтрымка PS/2- і USB HID-клавіятуры, NES-геймпада напрамую."
+        "Поўная гульня, версія на тры эпізоды або бясплатная shareware.",
+        "Арыгінальная музыка і гукі.",
+        "Клавіятура PS/2 або USB, геймпад NES."
       ]
     },
     "de": {
       "excerpt": "Wolfenstein 3D. Der Shooter von 1992 mit AdLib-Musik.",
       "summary": "Wolfenstein 3D. Der Shooter von 1992 mit AdLib-Musik. Du brauchst die originalen Spieldateien. Basiert auf Wolf4SDL.",
-      "history": "Am 5. Mai 1992 von id Software veröffentlicht und von Apogee vertrieben, schuf Wolfenstein 3D faktisch den modernen Ego-Shooter. Seine Raycaster-Engine zeigte texturierte 3D-Korridore mit flüssiger Bildrate auf einem 386, das erste Shareware-Episode brachte Millionen Menschen das Genre näher, und die Designvorlage — Schlüssel, Türen, Geheimwände, immer größere Levels — prägte das Genre für den Rest des Jahrzehnts. id stellte die Engine 1995 unter eine offene Lizenz, weshalb Wolfenstein 3D auf nahezu jedem Gerät mit Bildschirm zu finden ist.",
+      "history": "id Software brachte es am 5. Mai 1992 heraus, anderthalb Jahre vor Doom. Die erste Episode durfte jeder kopieren, und so landete sie auf PCs in aller Welt. Der Quellcode ist seit 1995 offen.",
       "highlights": [
-        "Wolf4SDL-basierte Engine; lädt vollständige WL6-, WL3- und WL1-Daten (Shareware) mit Auto-Erkennung.",
-        "Native HDMI-Ausgabe in 320×200 mit Triple-Buffer und VSync.",
-        "MAME-YM3812-OPL-Musik plus PC-Speaker und digitalisierte Sounds.",
-        "I2S-Audio mit PIO + DMA-Ping-Pong.",
-        "PS/2-Tastatur, USB-HID-Tastatur, NES-Gamepad direkt."
+        "Das volle Spiel, die Fassung mit drei Episoden oder die kostenlose Shareware.",
+        "Musik und Geräusche des Originals.",
+        "Tastatur über PS/2 oder USB, NES-Gamepad."
       ]
     }
   },
