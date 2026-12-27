@@ -47,7 +47,7 @@ The firmware is built on [frank-sdk](https://github.com/rh1tech/frank-sdk), and 
 | OP | [Olimex PICO-PC](https://www.olimex.com/Products/MicroPython/PICO/PICO-PC/) with a Pico 2 | HDMI, VGA (HSTX or PIO) | PWM, HDMI | USB, PS/2, NES/SNES |
 | AF | [Adafruit Fruit Jam](https://www.adafruit.com/product/6200) | HDMI | TLV320 codec, HDMI | USB (PIO-USB) |
 | OL | [Olimex RP2350pc](https://www.olimex.com/Products/RaspberryPi/PICO/RP2350pc/) | HDMI | ES8311 codec, HDMI | USB (on-board hub) |
-| PB | FRANK PGA rev B (2.00): a PGA2350 on the M2 pinout | one-pin composite (NTSC); HDMI and VGA as M2 | I2S DAC | USB, PS/2 |
+| PB | FRANK PGA rev B (2.00): a PGA2350 on the M2 pinout | HDMI, VGA (HSTX or PIO), one-pin composite (NTSC) | I2S DAC | USB, PS/2 |
 
 The pins of each board are in frank-sdk's board pages: [docs/boards](https://github.com/rh1tech/frank-sdk/tree/main/docs/boards).
 
@@ -85,7 +85,7 @@ On M1 and M2 the PSRAM chip-select pin is found from the chip package: GPIO47 on
 
 ## Firmware Files
 
-`<board>_frank-wolf3d_<version>.uf2` is the board's default output (HDMI), `<board>_frank-wolf3d-<output>_<version>.uf2` another one: `vga` (HSTX: M2, OP), `vgapio` (PIO: M1, M2, OP), `composite` (M2), `cvbs` (one pin: PB).
+`<board>_frank-wolf3d_<version>.uf2` is the board's default output (HDMI), `<board>_frank-wolf3d-<output>_<version>.uf2` another one: `vga` (HSTX: M2, PB, OP), `vgapio` (PIO: M1, M2, PB, OP), `composite` (M2), `cvbs` (one pin: PB).
 
 The HDMI image is plain DVI until Settings > Sound > Output is HDMI. Del held at power-on goes back to DVI and the default clocks.
 
